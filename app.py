@@ -383,7 +383,7 @@ def get_ws():
         rows = [COLS]
         for _, r in registrants().iterrows():
             rows.append([r["id"], r["name"], r.get("department", ""), "", "", "registered"])
-        ws.update("A1", rows)
+        ws.update(values=rows, range_name="A1")
     return ws
 
 
@@ -425,8 +425,8 @@ def write_row(ws, df: pd.DataFrame, pid: str, rec: dict) -> None:
         except ValueError:
             r = len(ids) + 1
         ws.update(
-            f"A{r}:F{r}",
-            [[rec["id"], rec["name"], rec["department"], rec["check_in"], rec["check_out"], rec["status"]]],
+            values=[[rec["id"], rec["name"], rec["department"], rec["check_in"], rec["check_out"], rec["status"]]],
+            range_name=f"A{r}:F{r}",
         )
     else:
         df.loc[df["id"] == pid, COLS] = [rec[c] for c in COLS]
@@ -513,7 +513,7 @@ def clear_attendance_data(ws, reg: pd.DataFrame) -> None:
     ]
     if ws is not None:
         ws.clear()
-        ws.update("A1", [COLS] + records)
+        ws.update(values=[COLS] + records, range_name="A1")
     else:
         pd.DataFrame(records, columns=COLS).to_csv(LOCAL, index=False)
 
