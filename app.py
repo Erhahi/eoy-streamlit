@@ -12,12 +12,17 @@ runs using a local file (single device only) so you can test.
 """
 
 from datetime import datetime
+import base64
+import hashlib
+import re
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
 import numpy as np
 import cv2
+from copy_csv import copy_csv_button
+from print_badges import print_badges
 from qr_camera import qr_camera
 
 LAGOS = ZoneInfo("Africa/Lagos")
@@ -155,6 +160,18 @@ st.markdown(
         color: white;
     }
 
+    [class*="st-key-action-in-"] [data-testid="stButton"] button[kind="primary"] {
+        border-color: var(--redtech-green);
+        background: var(--redtech-green);
+        color: white;
+    }
+
+    [class*="st-key-action-out-"] [data-testid="stButton"] button[kind="primary"] {
+        border-color: var(--redtech-red);
+        background: var(--redtech-red);
+        color: white;
+    }
+
     [data-testid="stTextInput"] input {
         min-height: 3rem;
         border-radius: 12px;
@@ -214,6 +231,15 @@ st.markdown(
         color: #941016;
     }
 
+    .redtech-status-rsvp {
+        background: #EEEEF0;
+        color: #55565A;
+    }
+
+    [data-testid="stDialog"] [role="dialog"] {
+        border-radius: 20px;
+    }
+
     @media (max-width: 640px) {
         .block-container {
             padding: 0.2rem 0.5rem 1.25rem;
@@ -254,6 +280,22 @@ st.markdown(
 
         .redtech-save-state {
             font-size: 0.68rem;
+        }
+
+        [data-testid="stDialog"] {
+            align-items: flex-end !important;
+        }
+
+        [data-testid="stDialog"] [role="dialog"] {
+            width: 100vw !important;
+            max-width: 100vw !important;
+            margin: auto 0 0 !important;
+            border-radius: 20px 20px 0 0 !important;
+        }
+
+        .st-key-badge-grid [data-testid="column"] {
+            min-width: 0 !important;
+            flex: 1 1 calc(50% - 0.25rem) !important;
         }
     }
     </style>
@@ -418,46 +460,127 @@ def status_of(row: dict) -> str:
     return "left" if row.get("check_out") else "in"
 
 
+def is_attending(guest: pd.Series) -> bool:
+    value = str(guest.get("attending", "true")).strip().casefold()
+    return value not in {"false", "no", "0"}
+
+
+def format_time(value: str) -> str:
+    if not value:
+        return ""
+    parsed = pd.to_datetime(value, errors="coerce")
+    return parsed.strftime("%d %b %H:%M") if not pd.isna(parsed) else str(value)
+
+
+def build_log_csv(view: pd.DataFrame) -> str:
+    export = view[["id", "name", "department", "check_in", "check_out", "status"]].copy()
+    for column in ("check_in", "check_out"):
+        export[column] = export[column].map(format_time)
+    return export.to_csv(index=False)
+
+
+def clear_attendance_data(ws, reg: pd.DataFrame) -> None:
+    records = [
+        [guest["id"], guest["name"], guest.get("department", ""), "", "", "registered"]
+        for _, guest in reg.iterrows()
+    ]
+    if ws is not None:
+        ws.clear()
+        ws.update("A1", [COLS] + records)
+    else:
+        pd.DataFrame(records, columns=COLS).to_csv(LOCAL, index=False)
+
+
+@st.cache_data(show_spinner=False)
+def qr_badge_image(pid: str) -> np.ndarray:
+    image = cv2.QRCodeEncoder_create().encode(str(pid))
+    if image.ndim == 2:
+        image = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+    return cv2.resize(image, None, fx=6, fy=6, interpolation=cv2.INTER_NEAREST)
+
+
+@st.cache_data(show_spinner=False)
+def qr_badge_png(pid: str) -> str:
+    success, encoded = cv2.imencode(".png", qr_badge_image(pid))
+    if not success:
+        raise RuntimeError(f"Could not generate the QR badge for guest ID {pid}.")
+    return base64.b64encode(encoded).decode("ascii")
+
+
+@st.dialog("Guest details", width="small")
 def person_panel(ws, df, pid):
     reg = registrants()
     g = reg[reg["id"] == pid]
     if g.empty:
-        st.error("Not on the guest list."); return
+        st.error("Not on the guest list.")
+        if st.button("Close", key=f"close-{pid}", use_container_width=True):
+            st.session_state.pop("selected_guest", None)
+            st.rerun()
+        return
     g = g.iloc[0]
     row = df[df["id"] == pid]
     cur = row.iloc[0].to_dict() if len(row) else {}
     s = status_of(cur)
 
-    with st.container(border=True):
-        st.subheader(g["name"])
-        st.caption(g.get("department", ""))
-        if s == "reg":
-            st.markdown(
-                '<span class="redtech-status redtech-status-not-arrived">Not arrived</span>',
-                unsafe_allow_html=True,
-            )
-            with st.container(key=f"check-in-{pid}"):
-                if st.button("✅ Check IN", key=f"in{pid}", type="primary", use_container_width=True):
-                    st.session_state["flash"] = apply_action(ws, df, pid, "in"); st.rerun()
-        elif s == "in":
-            st.markdown(
-                '<span class="redtech-status redtech-status-inside">Inside</span>',
-                unsafe_allow_html=True,
-            )
-            st.caption(f"Checked in at {cur.get('check_in', '')}")
-            with st.container(key=f"check-out-{pid}"):
-                if st.button("👋 Check OUT", key=f"out{pid}", type="primary", use_container_width=True):
-                    st.session_state["flash"] = apply_action(ws, df, pid, "out"); st.rerun()
-            if st.button("Undo check-in", key=f"ui{pid}", use_container_width=True):
-                st.session_state["flash"] = apply_action(ws, df, pid, "undo_in"); st.rerun()
-        else:
-            st.markdown(
-                '<span class="redtech-status redtech-status-left">Left</span>',
-                unsafe_allow_html=True,
-            )
-            st.caption(f"In {cur.get('check_in', '')} · out {cur.get('check_out', '')}")
-            if st.button("Undo check-out (put back inside)", key=f"uo{pid}", use_container_width=True):
-                st.session_state["flash"] = apply_action(ws, df, pid, "undo_out"); st.rerun()
+    labels = {
+        "reg": ("Not arrived", "not-arrived"),
+        "in": ("Inside", "inside"),
+        "left": ("Left", "left"),
+    }
+    label, style = labels[s]
+    st.subheader(g["name"])
+    details = [str(g.get("department", ""))]
+    if not is_attending(g):
+        details.append("RSVP: Not attending")
+    st.caption(" · ".join(value for value in details if value))
+    st.markdown(
+        f'<span class="redtech-status redtech-status-{style}">{label}</span>',
+        unsafe_allow_html=True,
+    )
+
+    if s == "in":
+        st.caption(f"Checked in at {format_time(cur.get('check_in', ''))}")
+    elif s == "left":
+        st.caption(
+            f"In {format_time(cur.get('check_in', ''))} · "
+            f"out {format_time(cur.get('check_out', ''))}"
+        )
+
+    check_in_col, check_out_col = st.columns(2)
+    with check_in_col:
+        with st.container(key=f"action-in-{pid}"):
+            if st.button(
+                "✅ Check IN",
+                key=f"in-{pid}",
+                type="primary",
+                use_container_width=True,
+                disabled=s != "reg",
+            ):
+                st.session_state["flash"] = apply_action(ws, df, pid, "in")
+                st.rerun()
+    with check_out_col:
+        with st.container(key=f"action-out-{pid}"):
+            if st.button(
+                "👋 Check OUT",
+                key=f"out-{pid}",
+                type="primary",
+                use_container_width=True,
+                disabled=s != "in",
+            ):
+                st.session_state["flash"] = apply_action(ws, df, pid, "out")
+                st.rerun()
+
+    if s in {"in", "left"}:
+        undo_action = "undo_in" if s == "in" else "undo_out"
+        undo_label = "↶ Undo check-in" if s == "in" else "↶ Undo check-out (put back inside)"
+        if st.button(undo_label, key=f"undo-{pid}", use_container_width=True):
+            st.session_state["flash"] = apply_action(ws, df, pid, undo_action)
+            st.rerun()
+
+    if st.button("Close", key=f"close-{pid}", use_container_width=True):
+        st.session_state.pop("selected_guest", None)
+        st.session_state["qr_reset_token"] = int(st.session_state.get("qr_reset_token", 0)) + 1
+        st.rerun()
 
 
 def guest_card(df: pd.DataFrame, guest: pd.Series) -> None:
@@ -467,6 +590,8 @@ def guest_card(df: pd.DataFrame, guest: pd.Series) -> None:
     state = status_of(current)
     labels = {"reg": ("Not arrived", "not-arrived"), "in": ("Inside", "inside"), "left": ("Left", "left")}
     label, style = labels[state]
+    if state == "reg" and not is_attending(guest):
+        label, style = "RSVP: No", "rsvp"
 
     with st.container(border=True, key=f"guest-card-{pid}"):
         name_col, status_col = st.columns([5, 1])
@@ -499,12 +624,12 @@ def main():
     save_state = "Google Sheets connected" if ws is not None else "Saved on this device"
     st.markdown(
         f'<div class="redtech-brand-line"><span class="redtech-brand-title">'
-        f'<span class="redtech-brand-dot"></span>EOY Party Check-In</span>'
+        f'<span class="redtech-brand-dot"></span>Redtech EOY Party — Check-In</span>'
         f'<span class="redtech-save-state">● {save_state}</span></div>',
         unsafe_allow_html=True,
     )
 
-    expected = len(reg)
+    expected = sum(is_attending(guest) for _, guest in reg.iterrows())
     arrived = int((df["check_in"] != "").sum())
     inside = int((df["status"] == "inside").sum())
     with st.container(key="metrics"):
@@ -519,41 +644,50 @@ def main():
         search_col, qr_col = st.columns([4, 1], gap="small")
         with search_col:
             q = st.text_input(
-                "Search name or department",
-                placeholder="Search name or department",
+                "Search name, department, or ID",
+                placeholder="Search name, department, or ID",
                 label_visibility="collapsed",
                 key="guest-search",
             ).strip().lower()
         with qr_col:
             with st.container(key="qr-capture"):
-                photo = qr_camera(key="qr-photo")
+                photo = qr_camera(
+                    key="qr-photo",
+                    reset_token=int(st.session_state.get("qr_reset_token", 0)),
+                )
 
         st.caption("Type a name to find someone, or tap QR to scan their code. Tap a person to check them in or out.")
 
         selected = st.session_state.get("selected_guest")
-        if selected:
-            if st.button("← Back to guests", key="back-to-guests", use_container_width=True):
-                st.session_state.pop("selected_guest", None)
-                st.rerun()
-            person_panel(ws, df, selected)
-        elif q:
+        if selected is None and q:
             hits = reg[reg.apply(lambda r: q in f"{r['name']} {r.get('department','')} {r['id']}".lower(), axis=1)]
             if hits.empty:
                 st.info("No match.")
             for _, guest in hits.head(12).iterrows():
                 guest_card(df, guest)
-        elif photo is not None:
-            code = decode(photo)
-            if not code:
-                st.warning("No QR detected — try again or use Search.")
-            else:
-                match = reg[reg["id"] == code]
-                if match.empty:
-                    match = reg[reg["id"] == "".join(filter(str.isdigit, code))]
-                if match.empty:
-                    st.error(f"QR '{code}' is not on the guest list.")
+        elif selected is None and photo is not None:
+            photo_hash = hashlib.sha256(photo).hexdigest()
+            if photo_hash != st.session_state.get("last_qr_hash"):
+                st.session_state["last_qr_hash"] = photo_hash
+                code = decode(photo)
+                if not code:
+                    st.warning("No QR detected — try again or use Search.")
                 else:
-                    person_panel(ws, df, match["id"].iloc[0])
+                    match = reg[reg["id"] == code]
+                    if match.empty:
+                        suffix = re.search(r"(\d+)\s*$", code)
+                        if suffix:
+                            match = reg[reg["id"] == suffix.group(1)]
+                    if match.empty:
+                        st.error(f"QR '{code}' is not on the guest list.")
+                    else:
+                        st.session_state["selected_guest"] = match["id"].iloc[0]
+                        st.rerun()
+        elif selected is None and photo is None:
+            st.session_state.pop("last_qr_hash", None)
+
+        if selected is not None:
+            person_panel(ws, df, selected)
 
     with t_log:
         f = st.radio("Show", ["All arrived", "Still inside", "Left"], horizontal=True, label_visibility="collapsed")
@@ -563,21 +697,82 @@ def main():
         elif f == "Left":
             view = view[view["status"] == "left"]
         view = view.sort_values("check_in", ascending=False)
-        st.dataframe(view[["name", "department", "check_in", "check_out", "status"]],
-                     use_container_width=True, hide_index=True)
+        if view.empty:
+            st.info("Nothing here yet.")
+        else:
+            table = view[["name", "check_in", "check_out"]].copy()
+            table["check_in"] = table["check_in"].map(format_time)
+            table["check_out"] = table["check_out"].map(format_time)
+            table = table.rename(columns={"name": "Name", "check_in": "In", "check_out": "Out"})
+            st.dataframe(table, use_container_width=True, hide_index=True)
         st.caption(f"{arrived} of {expected} expected have arrived · {inside} still inside.")
-        st.download_button("⬇️ Download CSV", data=df.to_csv(index=False).encode(),
-                           file_name="eoy-attendance.csv", mime="text/csv", use_container_width=True)
+        csv_text = build_log_csv(view)
+        copy_col, download_col = st.columns(2)
+        with copy_col:
+            copy_csv_button(csv_text, disabled=view.empty, key="copy-log-csv")
+        with download_col:
+            st.download_button(
+                "⬇️ Download CSV",
+                data=csv_text.encode("utf-8"),
+                file_name="eoy-attendance.csv",
+                mime="text/csv",
+                use_container_width=True,
+                disabled=view.empty,
+            )
         if st.button("🔄 Refresh", use_container_width=True):
             st.rerun()
 
+        with st.expander("Clear all check-in data"):
+            st.caption("This resets every guest to Not arrived in the connected attendance store.")
+            if not st.session_state.get("confirm_reset"):
+                if st.button("Continue to reset", key="start-reset", use_container_width=True):
+                    st.session_state["confirm_reset"] = True
+                    st.rerun()
+            else:
+                confirmation_key = (
+                    f"reset-confirmation-{st.session_state.get('reset-form-generation', 0)}"
+                )
+                confirmation = st.text_input(
+                    "Type RESET to confirm",
+                    key=confirmation_key,
+                )
+                confirm_col, cancel_col = st.columns(2)
+                with confirm_col:
+                    if st.button(
+                        "Confirm clear",
+                        key="confirm-reset",
+                        use_container_width=True,
+                        disabled=confirmation.strip().upper() != "RESET",
+                    ):
+                        clear_attendance_data(ws, reg)
+                        st.session_state["confirm_reset"] = False
+                        st.session_state["reset-form-generation"] = (
+                            st.session_state.get("reset-form-generation", 0) + 1
+                        )
+                        st.session_state.pop("selected_guest", None)
+                        st.session_state["flash"] = "All check-in data was cleared."
+                        st.rerun()
+                with cancel_col:
+                    if st.button("Cancel", key="cancel-reset", use_container_width=True):
+                        st.session_state["confirm_reset"] = False
+                        st.session_state["reset-form-generation"] = (
+                            st.session_state.get("reset-form-generation", 0) + 1
+                        )
+                        st.rerun()
+
     with t_badges:
-        st.caption("Guest badge list")
-        st.dataframe(
-            reg[["name", "department", "id"]],
-            use_container_width=True,
-            hide_index=True,
-        )
+        attending_guests = reg[reg.apply(is_attending, axis=1)]
+        st.caption(f"QR badges for {len(attending_guests)} expected guests. Each code contains only the guest ID.")
+        badges = [
+            {
+                "name": guest["name"],
+                "department": guest.get("department", ""),
+                "id": guest["id"],
+                "qr": qr_badge_png(guest["id"]),
+            }
+            for _, guest in attending_guests.iterrows()
+        ]
+        print_badges(badges, key="guest-badges")
 
 
 if __name__ == "__main__":

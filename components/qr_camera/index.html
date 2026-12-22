@@ -54,6 +54,7 @@
       const button = document.getElementById("qr-button");
       const capture = document.getElementById("camera-capture");
       const status = document.getElementById("status");
+      let lastResetToken;
 
       const send = (type, payload) => {
         window.parent.postMessage(
@@ -116,6 +117,13 @@
 
       window.addEventListener("message", (event) => {
         if (event.data && event.data.type === "streamlit:render") {
+          const args = event.data.args || {};
+          if (lastResetToken !== undefined && args.reset_token !== lastResetToken) {
+            capture.value = "";
+            status.textContent = "";
+            setValue(null);
+          }
+          lastResetToken = args.reset_token;
           send("streamlit:setFrameHeight", { height: 52 });
         }
       });

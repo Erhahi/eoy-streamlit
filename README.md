@@ -66,21 +66,25 @@ Copy each value from the JSON. Keep the `private_key` on one line with the
 - Send the link to anyone running check-in — **no account needed**, they just
   enter the staff password you set.
 - **Check-in tab**: search for a guest, tap their card, then Check In / Check
-  Out. Tap **QR** to open the camera; mobile devices request the rear camera by
-  default, while desktop browsers can choose an image.
-- **Log tab**: filter All / Still inside / Left, see who hasn't left yet, and
-  **Download CSV** (check-in and check-out times included). You can also just
-  open the Google Sheet directly — it updates live.
-- **Badges tab**: view the guest list and badge IDs.
+  Out. The guest panel enables the valid action and offers undo. Tap **QR** to
+  open the camera; mobile devices request the rear camera by default, while
+  desktop browsers can choose an image.
+- **Log tab**: filter All / Still inside / Left, copy or **Download CSV** for
+  the current view, and see who hasn't left yet. Clearing check-in data requires
+  typing `RESET`; it resets attendance rows but keeps the guest roster.
+- **Badges tab**: view and print local QR badges for expected guests. Each QR
+  contains only the guest ID.
 
 Everyone using the link writes to the same Sheet, so the record stays complete
 across all the phones at the door.
 
 ## If your guest list changes
-Edit `registrants.csv` (keep `id, name, department, email`), push to GitHub, and
-the app picks it up. New people also need rows in the Sheet — easiest is to add
-them to `registrants.csv` before your first run, or add a row to the `attendance`
-tab manually. Tell me and I can adjust the app to auto-add new registrants.
+Edit `registrants.csv` (keep `id, name, department, email, attending`), push to
+GitHub, and the app picks it up. Use unique numeric IDs; `attending` accepts
+`true`/`false` (or `yes`/`no`) and defaults to true when omitted. New people
+also need rows in the Sheet — easiest is to add them to `registrants.csv` before
+your first run, or add a row to the `attendance` tab manually. Tell me and I
+can adjust the app to auto-add new registrants.
 
 ## Test it locally first (optional)
 ```bash

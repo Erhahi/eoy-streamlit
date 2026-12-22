@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: sans-serif;
+      }
+
+      html,
+      body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        color: #252525;
+      }
+
+      button {
+        width: 100%;
+        min-height: 48px;
+        margin-bottom: 12px;
+        padding: 0.5rem 0.75rem;
+        border: 0;
+        border-radius: 12px;
+        background: #b11116;
+        color: #fff;
+        font: 700 0.95rem sans-serif;
+        cursor: pointer;
+      }
+
+      button:focus-visible {
+        outline: 3px solid #252525;
+        outline-offset: 2px;
+      }
+
+      #badge-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+      }
+
+      .badge {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: center;
+        padding: 12px 8px;
+        border: 1px solid #e2e7ed;
+        border-radius: 16px;
+        background: #fff;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+
+      .badge img {
+        width: 124px;
+        height: 124px;
+        object-fit: contain;
+      }
+
+      .badge-name {
+        margin: 8px 0 2px;
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+
+      .badge-detail {
+        margin: 2px 0;
+        color: #666;
+        font-size: 0.75rem;
+      }
+
+      #empty {
+        color: #666;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 420px) {
+        #badge-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media print {
+        button {
+          display: none;
+        }
+
+        #badge-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+        }
+
+        .badge {
+          border-color: #bbb;
+          border-radius: 8px;
+          break-inside: avoid;
+          box-shadow: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <button id="print-button" type="button">🖨️ Print badges</button>
+    <div id="badge-grid"></div>
+    <p id="empty" hidden>No attending guests to show.</p>
+    <script>
+      const grid = document.getElementById("badge-grid");
+      const empty = document.getElementById("empty");
+      const printButton = document.getElementById("print-button");
+
+      const send = (type, payload) => {
+        window.parent.postMessage(
+          { isStreamlitMessage: true, type, ...payload },
+          "*",
+        );
+      };
+
+      const updateHeight = () => {
+        window.requestAnimationFrame(() => {
+          send("streamlit:setFrameHeight", {
+            height: Math.max(72, Math.ceil(document.body.scrollHeight)),
+          });
+        });
+      };
+
+      const renderBadges = (items) => {
+        grid.replaceChildren();
+        empty.hidden = items.length > 0;
+
+        for (const item of items) {
+          const card = document.createElement("article");
+          card.className = "badge";
+
+          const image = document.createElement("img");
+          image.src = `data:image/png;base64,${item.qr}`;
+          image.alt = `QR code for guest ID ${item.id}`;
+
+          const name = document.createElement("h2");
+          name.className = "badge-name";
+          name.textContent = item.name;
+
+          const department = document.createElement("p");
+          department.className = "badge-detail";
+          department.textContent = item.department;
+
+          const id = document.createElement("p");
+          id.className = "badge-detail";
+          id.textContent = `ID ${item.id}`;
+
+          card.append(image, name, department, id);
+          grid.appendChild(card);
+        }
+        updateHeight();
+      };
+
+      printButton.addEventListener("click", () => window.print());
+
+      window.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "streamlit:render") {
+          const args = event.data.args || {};
+          renderBadges(Array.isArray(args.badges) ? args.badges : []);
+        }
+      });
+
+      send("streamlit:componentReady", { apiVersion: 1 });
+      send("streamlit:setFrameHeight", { height: 72 });
+    </script>
+  </body>
+</html>

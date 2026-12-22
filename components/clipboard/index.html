@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: sans-serif;
+      }
+
+      html,
+      body {
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+      }
+
+      button {
+        width: 100%;
+        min-height: 48px;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #252525;
+        border-radius: 12px;
+        background: #252525;
+        color: #fff;
+        font: 700 0.95rem sans-serif;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      button:focus-visible {
+        outline: 3px solid #b11116;
+        outline-offset: 2px;
+      }
+
+      #status {
+        display: block;
+        margin-top: 0.15rem;
+        color: #666;
+        font-size: 0.72rem;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="copy-button" type="button">Copy log CSV</button>
+    <span id="status" role="status" aria-live="polite"></span>
+    <script>
+      const button = document.getElementById("copy-button");
+      const status = document.getElementById("status");
+      let csvText = "";
+
+      const send = (type, payload) => {
+        window.parent.postMessage(
+          { isStreamlitMessage: true, type, ...payload },
+          "*",
+        );
+      };
+
+      const fallbackCopy = () => {
+        const textarea = document.createElement("textarea");
+        textarea.value = csvText;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.left = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand("copy");
+        textarea.remove();
+        if (!copied) throw new Error("Clipboard access was denied.");
+      };
+
+      button.addEventListener("click", async () => {
+        status.textContent = "";
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(csvText);
+          } else {
+            fallbackCopy();
+          }
+          button.textContent = "Copied!";
+          window.setTimeout(() => {
+            button.textContent = "Copy log CSV";
+          }, 1600);
+        } catch (error) {
+          status.textContent = error.message || "Could not copy the log.";
+        }
+      });
+
+      window.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "streamlit:render") {
+          const args = event.data.args || {};
+          csvText = typeof args.text === "string" ? args.text : "";
+          button.disabled = Boolean(args.disabled);
+          send("streamlit:setFrameHeight", { height: 52 });
+        }
+      });
+
+      send("streamlit:componentReady", { apiVersion: 1 });
+      send("streamlit:setFrameHeight", { height: 52 });
+    </script>
+  </body>
+</html>
