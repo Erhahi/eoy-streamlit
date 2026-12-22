@@ -18,6 +18,7 @@ import pandas as pd
 import streamlit as st
 import numpy as np
 import cv2
+from qr_camera import qr_camera
 
 LAGOS = ZoneInfo("Africa/Lagos")
 COLS = ["id", "name", "department", "check_in", "check_out", "status"]
@@ -163,26 +164,6 @@ st.markdown(
     [data-testid="stTextInput"] label,
     [data-testid="stCameraInput"] label {
         display: none;
-    }
-
-    [class*="st-key-qr-capture"] [data-testid="stCameraInput"] button {
-        min-height: 3rem;
-        padding: 0.5rem;
-        border-color: var(--redtech-red);
-        border-radius: 12px;
-        background: var(--redtech-red);
-        color: #FFFFFF;
-        font-size: 0;
-        font-weight: 700;
-    }
-
-    [class*="st-key-qr-capture"] [data-testid="stCameraInput"] button svg {
-        display: none;
-    }
-
-    [class*="st-key-qr-capture"] [data-testid="stCameraInput"] button::after {
-        content: "📷 QR";
-        font-size: 0.9rem;
     }
 
     [class*="st-key-guest-card-"] [data-testid="stButton"] button {
@@ -545,7 +526,7 @@ def main():
             ).strip().lower()
         with qr_col:
             with st.container(key="qr-capture"):
-                photo = st.camera_input("📷 QR", label_visibility="collapsed", key="qr-photo")
+                photo = qr_camera(key="qr-photo")
 
         st.caption("Type a name to find someone, or tap QR to scan their code. Tap a person to check them in or out.")
 
@@ -562,7 +543,7 @@ def main():
             for _, guest in hits.head(12).iterrows():
                 guest_card(df, guest)
         elif photo is not None:
-            code = decode(photo.getvalue())
+            code = decode(photo)
             if not code:
                 st.warning("No QR detected — try again or use Search.")
             else:
