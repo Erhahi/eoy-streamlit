@@ -65,11 +65,13 @@ Copy each value from the JSON. Keep the `private_key` on one line with the
 ## Using it
 - Send the link to anyone running check-in — **no account needed**, they just
   enter the staff password you set.
-- **Search tab**: type a name → tap the person → Check In / Check Out.
-- **Scan QR tab**: tap → the camera opens → capture the QR → confirm.
+- **Check-in tab**: search for a guest, tap their card, then Check In / Check
+  Out. Tap **QR** to open the camera; mobile devices request the rear camera by
+  default, while desktop browsers can choose an image.
 - **Log tab**: filter All / Still inside / Left, see who hasn't left yet, and
   **Download CSV** (check-in and check-out times included). You can also just
   open the Google Sheet directly — it updates live.
+- **Badges tab**: view the guest list and badge IDs.
 
 Everyone using the link writes to the same Sheet, so the record stays complete
 across all the phones at the door.
