@@ -60,6 +60,14 @@ Copy each value from the JSON. Keep the `private_key` on one line with the
 
 3. Save. The app restarts and you get a link like `redtech-eoy.streamlit.app`.
 
+### If the app says it is in local test mode
+That notice appears when the running app cannot see `gcp_service_account` or
+`sheet_key`. Streamlit Community Cloud does not use your local
+`.streamlit/secrets.toml`; add both values in the deployed app's **Settings →
+Secrets**. If the notice remains after saving, restart the app and check that
+the secret names match the TOML example above. Never share the private key in
+chat.
+
 ---
 
 ## Using it

@@ -22,6 +22,7 @@ import streamlit as st
 import numpy as np
 import cv2
 from copy_csv import copy_csv_button
+from guest_search import guest_search
 from print_badges import print_badges
 from qr_camera import qr_camera
 
@@ -154,6 +155,11 @@ st.markdown(
         color: white;
     }
 
+    [data-testid="stButton"] button:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+    }
+
     [class*="st-key-check-out-"] [data-testid="stButton"] button {
         border-color: var(--redtech-red);
         background: var(--redtech-red);
@@ -250,9 +256,9 @@ st.markdown(
             gap: 0.4rem;
         }
 
-        .st-key-metrics [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        .st-key-metrics [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
             min-width: 0 !important;
-            flex: 1 1 calc(33.333% - 0.3rem) !important;
+            flex: 1 1 calc(33.333% - 0.8rem) !important;
         }
 
         .st-key-metrics [data-testid="stMetric"] {
@@ -293,10 +299,31 @@ st.markdown(
             border-radius: 20px 20px 0 0 !important;
         }
 
-        .st-key-badge-grid [data-testid="column"] {
+        [data-testid="stDialog"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
             min-width: 0 !important;
-            flex: 1 1 calc(50% - 0.25rem) !important;
+            flex: 1 1 calc(50% - 0.5rem) !important;
         }
+
+        .st-key-checkin-toprow [data-testid="stHorizontalBlock"] {
+            flex-wrap: nowrap !important;
+            align-items: center;
+        }
+
+        .st-key-checkin-toprow [data-testid="stColumn"]:first-child {
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+        }
+
+        .st-key-checkin-toprow [data-testid="stColumn"]:last-child {
+            min-width: 64px !important;
+            flex: 0 0 72px !important;
+        }
+
+        .st-key-log-actions [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+            min-width: 0 !important;
+            flex: 1 1 calc(50% - 0.5rem) !important;
+        }
+
     }
     </style>
     """,
@@ -641,20 +668,19 @@ def main():
     t_checkin, t_log, t_badges = st.tabs(["Check-in", "Log", "Badges"])
 
     with t_checkin:
-        search_col, qr_col = st.columns([4, 1], gap="small")
-        with search_col:
-            q = st.text_input(
-                "Search name, department, or ID",
-                placeholder="Search name, department, or ID",
-                label_visibility="collapsed",
-                key="guest-search",
-            ).strip().lower()
-        with qr_col:
-            with st.container(key="qr-capture"):
-                photo = qr_camera(
-                    key="qr-photo",
-                    reset_token=int(st.session_state.get("qr_reset_token", 0)),
-                )
+        with st.container(key="checkin-toprow"):
+            search_col, qr_col = st.columns([4, 1], gap="small")
+            with search_col:
+                q = guest_search(
+                    placeholder="Search name, department, or ID",
+                    key="guest-search",
+                ).strip().lower()
+            with qr_col:
+                with st.container(key="qr-capture"):
+                    photo = qr_camera(
+                        key="qr-photo",
+                        reset_token=int(st.session_state.get("qr_reset_token", 0)),
+                    )
 
         st.caption("Type a name to find someone, or tap QR to scan their code. Tap a person to check them in or out.")
 
@@ -707,18 +733,19 @@ def main():
             st.dataframe(table, use_container_width=True, hide_index=True)
         st.caption(f"{arrived} of {expected} expected have arrived · {inside} still inside.")
         csv_text = build_log_csv(view)
-        copy_col, download_col = st.columns(2)
-        with copy_col:
-            copy_csv_button(csv_text, disabled=view.empty, key="copy-log-csv")
-        with download_col:
-            st.download_button(
-                "⬇️ Download CSV",
-                data=csv_text.encode("utf-8"),
-                file_name="eoy-attendance.csv",
-                mime="text/csv",
-                use_container_width=True,
-                disabled=view.empty,
-            )
+        with st.container(key="log-actions"):
+            copy_col, download_col = st.columns(2)
+            with copy_col:
+                copy_csv_button(csv_text, disabled=view.empty, key="copy-log-csv")
+            with download_col:
+                st.download_button(
+                    "⬇️ Download CSV",
+                    data=csv_text.encode("utf-8"),
+                    file_name="eoy-attendance.csv",
+                    mime="text/csv",
+                    use_container_width=True,
+                    disabled=view.empty,
+                )
         if st.button("🔄 Refresh", use_container_width=True):
             st.rerun()
 
