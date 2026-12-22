@@ -1,0 +1,281 @@
+"""
+Redtech EOY Party — Check-In  (shared, no-account version)
+----------------------------------------------------------
+A Streamlit web app anyone can use from a link, no Claude account needed.
+- Find a guest by searching their name, OR scan their QR code with the camera.
+- Tap Check In on arrival, Check Out on departure — each stamped in Lagos time.
+- Every action is saved to ONE Google Sheet you own, so several people at the
+  door share the same live record, and you can download it as CSV anytime.
+
+Setup is in README.md. If Google Sheet secrets aren't configured, the app still
+runs using a local file (single device only) so you can test.
+"""
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import streamlit as st
+import numpy as np
+import cv2
+
+LAGOS = ZoneInfo("Africa/Lagos")
+COLS = ["id", "name", "department", "check_in", "check_out", "status"]
+
+st.set_page_config(page_title="EOY Party Check-In", page_icon="✅", layout="centered")
+
+
+# ---------------------------------------------------------------------------
+# Password gate
+# ---------------------------------------------------------------------------
+def gate() -> bool:
+    pwd_needed = st.secrets.get("app_password", "")
+    if not pwd_needed or st.session_state.get("ok"):
+        return True
+    st.title("🔒 Staff login")
+    p = st.text_input("Password", type="password")
+    if st.button("Enter", use_container_width=True):
+        if p == pwd_needed:
+            st.session_state["ok"] = True
+            st.rerun()
+        else:
+            st.error("Wrong password.")
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Storage: Google Sheet if configured, else a local CSV fallback
+# ---------------------------------------------------------------------------
+@st.cache_data
+def registrants() -> pd.DataFrame:
+    df = pd.read_csv("registrants.csv", dtype=str).fillna("")
+    df["id"] = df["id"].str.strip()
+    return df
+
+
+@st.cache_resource
+def get_ws():
+    """Return a gspread worksheet, or None to use the local fallback."""
+    if "gcp_service_account" not in st.secrets or "sheet_key" not in st.secrets:
+        return None
+    import gspread
+    from google.oauth2.service_account import Credentials
+
+    creds = Credentials.from_service_account_info(
+        dict(st.secrets["gcp_service_account"]),
+        scopes=["https://www.googleapis.com/auth/spreadsheets"],
+    )
+    gc = gspread.authorize(creds)
+    sh = gc.open_by_key(st.secrets["sheet_key"])
+    try:
+        ws = sh.worksheet("attendance")
+    except Exception:
+        ws = sh.add_worksheet("attendance", rows=400, cols=len(COLS))
+    # Seed header + one row per registrant on first use
+    values = ws.get_all_values()
+    if not values:
+        rows = [COLS]
+        for _, r in registrants().iterrows():
+            rows.append([r["id"], r["name"], r.get("department", ""), "", "", "registered"])
+        ws.update("A1", rows)
+    return ws
+
+
+LOCAL = "attendance_local.csv"
+
+
+def load_log(ws) -> pd.DataFrame:
+    if ws is not None:
+        recs = ws.get_all_records()
+        df = pd.DataFrame(recs) if recs else pd.DataFrame(columns=COLS)
+    else:
+        try:
+            df = pd.read_csv(LOCAL, dtype=str)
+        except FileNotFoundError:
+            reg = registrants().copy()
+            df = pd.DataFrame({
+                "id": reg["id"], "name": reg["name"],
+                "department": reg.get("department", ""),
+                "check_in": "", "check_out": "", "status": "registered",
+            })
+            df.to_csv(LOCAL, index=False)
+    for c in COLS:
+        if c not in df.columns:
+            df[c] = ""
+    out = df[COLS].fillna("").astype(str)
+    return out.replace({"nan": "", "NaN": "", "None": ""})
+
+
+def now_str() -> str:
+    return datetime.now(LAGOS).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def write_row(ws, df: pd.DataFrame, pid: str, rec: dict) -> None:
+    """Persist one guest's row to the sheet (or local file)."""
+    if ws is not None:
+        ids = ws.col_values(1)
+        try:
+            r = ids.index(str(pid)) + 1
+        except ValueError:
+            r = len(ids) + 1
+        ws.update(
+            f"A{r}:F{r}",
+            [[rec["id"], rec["name"], rec["department"], rec["check_in"], rec["check_out"], rec["status"]]],
+        )
+    else:
+        df.loc[df["id"] == pid, COLS] = [rec[c] for c in COLS]
+        df.to_csv(LOCAL, index=False)
+
+
+def apply_action(ws, df: pd.DataFrame, pid: str, action: str) -> str:
+    reg = registrants()
+    g = reg[reg["id"] == pid]
+    name = g["name"].iloc[0] if len(g) else ""
+    dept = g["department"].iloc[0] if (len(g) and "department" in g) else ""
+    row = df[df["id"] == pid]
+    cur = row.iloc[0].to_dict() if len(row) else {"check_in": "", "check_out": ""}
+    rec = {"id": pid, "name": name, "department": dept,
+           "check_in": cur.get("check_in", ""), "check_out": cur.get("check_out", ""), "status": ""}
+
+    if action == "in":
+        if cur.get("check_in"):
+            return f"⚠️ {name} already checked in at {cur['check_in']}"
+        rec["check_in"] = now_str(); rec["status"] = "inside"
+        msg = f"✅ Checked in: {name}"
+    elif action == "out":
+        if not cur.get("check_in"):
+            return f"⚠️ {name} hasn't checked in yet"
+        if cur.get("check_out"):
+            return f"⚠️ {name} already checked out at {cur['check_out']}"
+        rec["check_out"] = now_str(); rec["status"] = "left"
+        msg = f"👋 Checked out: {name}"
+    elif action == "undo_out":
+        rec["check_out"] = ""; rec["status"] = "inside"
+        msg = f"↩️ Re-opened: {name} back inside"
+    else:  # undo_in
+        rec["check_in"] = ""; rec["check_out"] = ""; rec["status"] = "registered"
+        msg = f"↩️ Cleared: {name}"
+
+    write_row(ws, df, pid, rec)
+    return msg
+
+
+# ---------------------------------------------------------------------------
+# QR decode from a camera photo
+# ---------------------------------------------------------------------------
+def decode(image_bytes: bytes) -> str:
+    arr = np.frombuffer(image_bytes, np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if img is None:
+        return ""
+    data, _, _ = cv2.QRCodeDetector().detectAndDecode(img)
+    return (data or "").strip()
+
+
+# ---------------------------------------------------------------------------
+# UI
+# ---------------------------------------------------------------------------
+def status_of(row: dict) -> str:
+    if not row.get("check_in"):
+        return "reg"
+    return "left" if row.get("check_out") else "in"
+
+
+def person_panel(ws, df, pid):
+    reg = registrants()
+    g = reg[reg["id"] == pid]
+    if g.empty:
+        st.error("Not on the guest list."); return
+    g = g.iloc[0]
+    row = df[df["id"] == pid]
+    cur = row.iloc[0].to_dict() if len(row) else {}
+    s = status_of(cur)
+
+    with st.container(border=True):
+        st.subheader(g["name"])
+        st.caption(g.get("department", ""))
+        if s == "reg":
+            if st.button("✅ Check IN", key=f"in{pid}", type="primary", use_container_width=True):
+                st.session_state["flash"] = apply_action(ws, df, pid, "in"); st.rerun()
+        elif s == "in":
+            st.success(f"Inside · in at {cur.get('check_in','')}")
+            if st.button("👋 Check OUT", key=f"out{pid}", type="primary", use_container_width=True):
+                st.session_state["flash"] = apply_action(ws, df, pid, "out"); st.rerun()
+            if st.button("Undo check-in", key=f"ui{pid}", use_container_width=True):
+                st.session_state["flash"] = apply_action(ws, df, pid, "undo_in"); st.rerun()
+        else:
+            st.info(f"Left · in {cur.get('check_in','')} · out {cur.get('check_out','')}")
+            if st.button("Undo check-out (put back inside)", key=f"uo{pid}", use_container_width=True):
+                st.session_state["flash"] = apply_action(ws, df, pid, "undo_out"); st.rerun()
+
+
+def main():
+    if not gate():
+        return
+
+    ws = get_ws()
+    df = load_log(ws)
+    reg = registrants()
+
+    if ws is None:
+        st.warning("Running in local test mode (no Google Sheet connected) — data stays on this device only. See README.md to connect the shared Sheet.", icon="⚠️")
+
+    if st.session_state.get("flash"):
+        st.toast(st.session_state.pop("flash"))
+
+    st.title("✅ EOY Party Check-In")
+    expected = len(reg)
+    arrived = int((df["check_in"] != "").sum())
+    inside = int((df["status"] == "inside").sum())
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Expected", expected)
+    c2.metric("Arrived", arrived)
+    c3.metric("Inside now", inside)
+
+    t_find, t_scan, t_log = st.tabs(["🔎 Search", "📷 Scan QR", "📋 Log"])
+
+    with t_find:
+        q = st.text_input("Search name or department").strip().lower()
+        if q:
+            hits = reg[reg.apply(lambda r: q in f"{r['name']} {r.get('department','')} {r['id']}".lower(), axis=1)]
+            if hits.empty:
+                st.info("No match.")
+            for _, g in hits.head(12).iterrows():
+                person_panel(ws, df, g["id"])
+
+    with t_scan:
+        st.caption("Tap below — your camera opens. Point at the guest's QR and capture.")
+        photo = st.camera_input("Scan QR code")
+        if photo is not None:
+            code = decode(photo.getvalue())
+            if not code:
+                st.warning("No QR detected — try again or use Search.")
+            else:
+                m = reg[reg["id"] == code]
+                if m.empty:
+                    mm = reg[reg["id"] == "".join(filter(str.isdigit, code))]
+                    m = mm
+                if m.empty:
+                    st.error(f"QR '{code}' is not on the guest list.")
+                else:
+                    person_panel(ws, df, m["id"].iloc[0])
+
+    with t_log:
+        f = st.radio("Show", ["All arrived", "Still inside", "Left"], horizontal=True, label_visibility="collapsed")
+        view = df[df["check_in"] != ""].copy()
+        if f == "Still inside":
+            view = view[view["status"] == "inside"]
+        elif f == "Left":
+            view = view[view["status"] == "left"]
+        view = view.sort_values("check_in", ascending=False)
+        st.dataframe(view[["name", "department", "check_in", "check_out", "status"]],
+                     use_container_width=True, hide_index=True)
+        st.caption(f"{arrived} of {expected} expected have arrived · {inside} still inside.")
+        st.download_button("⬇️ Download CSV", data=df.to_csv(index=False).encode(),
+                           file_name="eoy-attendance.csv", mime="text/csv", use_container_width=True)
+        if st.button("🔄 Refresh", use_container_width=True):
+            st.rerun()
+
+
+if __name__ == "__main__":
+    main()
