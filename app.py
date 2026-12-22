@@ -462,7 +462,24 @@ def apply_action(ws, df: pd.DataFrame, pid: str, action: str) -> str:
         rec["check_in"] = ""; rec["check_out"] = ""; rec["status"] = "registered"
         msg = f"↩️ Cleared: {name}"
 
-    write_row(ws, df, pid, rec)
+    if ws is not None:
+        import gspread
+        from requests.exceptions import RequestException
+
+        write_errors = (
+            gspread.exceptions.GSpreadException,
+            RequestException,
+            OSError,
+            ValueError,
+        )
+    else:
+        write_errors = (OSError, ValueError)
+
+    try:
+        write_row(ws, df, pid, rec)
+    except write_errors as exc:
+        destination = "Google Sheets" if ws is not None else "local storage"
+        return f"❌ Could not save {name} to {destination}: {exc}"
     return msg
 
 
@@ -534,6 +551,12 @@ def qr_badge_png(pid: str) -> str:
     return base64.b64encode(encoded).decode("ascii")
 
 
+def close_guest_panel() -> None:
+    st.session_state.pop("selected_guest", None)
+    st.session_state["qr_reset_token"] = int(st.session_state.get("qr_reset_token", 0)) + 1
+    st.session_state.pop("last_qr_hash", None)
+
+
 @st.dialog("Guest details", width="small")
 def person_panel(ws, df, pid):
     reg = registrants()
@@ -541,7 +564,7 @@ def person_panel(ws, df, pid):
     if g.empty:
         st.error("Not on the guest list.")
         if st.button("Close", key=f"close-{pid}", use_container_width=True):
-            st.session_state.pop("selected_guest", None)
+            close_guest_panel()
             st.rerun()
         return
     g = g.iloc[0]
@@ -584,6 +607,7 @@ def person_panel(ws, df, pid):
                 disabled=s != "reg",
             ):
                 st.session_state["flash"] = apply_action(ws, df, pid, "in")
+                close_guest_panel()
                 st.rerun()
     with check_out_col:
         with st.container(key=f"action-out-{pid}"):
@@ -595,6 +619,7 @@ def person_panel(ws, df, pid):
                 disabled=s != "in",
             ):
                 st.session_state["flash"] = apply_action(ws, df, pid, "out")
+                close_guest_panel()
                 st.rerun()
 
     if s in {"in", "left"}:
@@ -602,11 +627,11 @@ def person_panel(ws, df, pid):
         undo_label = "↶ Undo check-in" if s == "in" else "↶ Undo check-out (put back inside)"
         if st.button(undo_label, key=f"undo-{pid}", use_container_width=True):
             st.session_state["flash"] = apply_action(ws, df, pid, undo_action)
+            close_guest_panel()
             st.rerun()
 
     if st.button("Close", key=f"close-{pid}", use_container_width=True):
-        st.session_state.pop("selected_guest", None)
-        st.session_state["qr_reset_token"] = int(st.session_state.get("qr_reset_token", 0)) + 1
+        close_guest_panel()
         st.rerun()
 
 
