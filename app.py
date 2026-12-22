@@ -359,6 +359,27 @@ def registrants() -> pd.DataFrame:
     return df
 
 
+SHEET_HEADER_ALIASES = {
+    "id": {"id", "guest_id"},
+    "name": {"name", "guest_name"},
+    "department": {"department", "dept"},
+    "check_in": {"check_in", "checkin", "check_in_time", "arrival", "arrival_time"},
+    "check_out": {"check_out", "checkout", "check_out_time", "departure", "departure_time"},
+    "status": {"status", "attendance_status"},
+}
+
+
+def sheet_header_indexes(headers) -> dict:
+    indexes = {}
+    for index, value in enumerate(headers):
+        header = re.sub(r"[^a-z0-9]+", "_", str(value).strip().casefold()).strip("_")
+        for column, aliases in SHEET_HEADER_ALIASES.items():
+            if header in aliases:
+                indexes.setdefault(column, index)
+                break
+    return indexes
+
+
 @st.cache_resource
 def get_ws():
     """Return a gspread worksheet, or None to use the local fallback."""
@@ -377,13 +398,20 @@ def get_ws():
         ws = sh.worksheet("attendance")
     except Exception:
         ws = sh.add_worksheet("attendance", rows=400, cols=len(COLS))
-    # Seed header + one row per registrant on first use
+    # Seed an empty sheet, or add a missing header without replacing records.
     values = ws.get_all_values()
     if not values:
         rows = [COLS]
         for _, r in registrants().iterrows():
             rows.append([r["id"], r["name"], r.get("department", ""), "", "", "registered"])
         ws.update(values=rows, range_name="A1")
+    else:
+        header_indexes = sheet_header_indexes(values[0])
+        is_header = "id" in header_indexes and (
+            "name" in header_indexes or "status" in header_indexes
+        )
+        if not is_header:
+            ws.insert_row(list(COLS), index=1)
     return ws
 
 
@@ -394,20 +422,19 @@ def load_log(ws) -> pd.DataFrame:
     if ws is not None:
         values = ws.get_all_values()
         if values:
-            header_indexes = {}
-            for index, value in enumerate(values[0]):
-                header = re.sub(r"[^a-z0-9]+", "_", str(value).strip().casefold()).strip("_")
-                if header in COLS:
-                    header_indexes[header] = index
-
+            header_indexes = sheet_header_indexes(values[0])
+            is_header = "id" in header_indexes and (
+                "name" in header_indexes or "status" in header_indexes
+            )
             indexes = (
-                [header_indexes[column] for column in COLS]
-                if all(column in header_indexes for column in COLS)
+                [header_indexes.get(column, index) for index, column in enumerate(COLS)]
+                if is_header
                 else list(range(len(COLS)))
             )
+            data_rows = values[1:] if is_header else values
             rows = [
                 [row[index] if index < len(row) else "" for index in indexes]
-                for row in values[1:]
+                for row in data_rows
             ]
             df = pd.DataFrame(rows, columns=COLS)
         else:
