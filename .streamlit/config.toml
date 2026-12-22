@@ -1,8 +1,8 @@
 [theme]
 base = "light"
 primaryColor = "#B11116"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F7F4F4"
+backgroundColor = "#F5F6F8"
+secondaryBackgroundColor = "#EDF1F5"
 textColor = "#252525"
 font = "sans serif"
 baseRadius = "large"

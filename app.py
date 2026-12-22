@@ -31,9 +31,11 @@ st.markdown(
         --redtech-red: #B11116;
         --redtech-ink: #252525;
         --redtech-muted: #666666;
-        --redtech-border: #E8DEDE;
+        --redtech-border: #E2E7ED;
         --redtech-surface: #FFFFFF;
         --redtech-green: #16794A;
+        --redtech-page: #F5F6F8;
+        --redtech-card: #EDF1F5;
     }
 
     header[data-testid="stHeader"],
@@ -46,22 +48,44 @@ st.markdown(
     }
 
     .block-container {
-        max-width: 760px;
-        padding: 0.5rem 1rem 2rem;
+        max-width: 920px;
+        padding: 0.35rem 1rem 2rem;
     }
 
-    .redtech-sticky-header {
+    .redtech-brand-line {
         position: sticky;
         top: 0;
         z-index: 999;
-        margin: 0 -0.25rem 1.25rem;
-        padding: 0.9rem 1rem;
-        border-bottom: 2px solid var(--redtech-red);
-        background: rgba(255, 255, 255, 0.97);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin: 0 -0.25rem 0.75rem;
+        padding: 0.55rem 0.25rem;
+        background: rgba(245, 246, 248, 0.97);
         color: var(--redtech-ink);
-        font-size: 1.05rem;
+    }
+
+    .redtech-brand-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1rem;
         font-weight: 750;
-        letter-spacing: -0.01em;
+    }
+
+    .redtech-brand-dot {
+        width: 0.6rem;
+        height: 0.6rem;
+        flex: 0 0 auto;
+        border-radius: 50%;
+        background: var(--redtech-red);
+    }
+
+    .redtech-save-state {
+        color: #78818B;
+        font-size: 0.78rem;
+        white-space: nowrap;
     }
 
     h1, h2, h3 {
@@ -70,36 +94,43 @@ st.markdown(
     }
 
     [data-testid="stMetric"] {
-        min-height: 7rem;
-        padding: 1rem 1.1rem;
-        border: 1px solid var(--redtech-border);
-        border-left: 4px solid var(--redtech-red);
-        border-radius: 16px;
-        background: var(--redtech-surface);
-        box-shadow: 0 3px 12px rgba(50, 20, 20, 0.06);
+        min-height: 4.5rem;
+        padding: 0.65rem 0.8rem;
+        border: 0;
+        border-radius: 14px;
+        background: var(--redtech-card);
     }
 
     [data-testid="stMetricLabel"] {
         color: var(--redtech-muted);
-        font-size: 0.95rem;
+        font-size: 0.78rem;
+        text-transform: uppercase;
     }
 
     [data-testid="stMetricValue"] {
         color: var(--redtech-ink);
-        font-size: 1.8rem;
+        font-size: 1.45rem;
         font-weight: 750;
     }
 
     [data-testid="stTabs"] [role="tab"] {
-        min-height: 3.25rem;
-        padding: 0.65rem 1rem;
-        border-radius: 12px 12px 0 0;
-        font-size: 1rem;
-        font-weight: 650;
+        min-height: 2.8rem;
+        padding: 0.55rem 0.75rem;
+        border-radius: 0;
+        font-size: 0.95rem;
+        font-weight: 550;
     }
 
     [data-testid="stTabs"] [role="tab"][aria-selected="true"] {
         color: var(--redtech-red);
+    }
+
+    [data-testid="stTabs"] [role="tab"][aria-selected="true"] p {
+        font-weight: 700;
+    }
+
+    [data-testid="stTabs"] [data-baseweb="tab-highlight"] {
+        background: var(--redtech-red);
     }
 
     [data-testid="stButton"] button,
@@ -127,6 +158,38 @@ st.markdown(
         min-height: 3rem;
         border-radius: 12px;
         font-size: 1rem;
+    }
+
+    [data-testid="stTextInput"] label,
+    [data-testid="stCameraInput"] label {
+        display: none;
+    }
+
+    [class*="st-key-qr-capture"] [data-testid="stCameraInput"] button {
+        min-height: 3rem;
+        padding: 0.5rem;
+        border-color: var(--redtech-red);
+        border-radius: 12px;
+        background: var(--redtech-red);
+        color: #FFFFFF;
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+
+    [class*="st-key-guest-card-"] [data-testid="stButton"] button {
+        min-height: 2.7rem;
+        border: 0;
+        background: transparent;
+        color: var(--redtech-ink);
+        text-align: left;
+        justify-content: flex-start;
+        font-size: 1rem;
+    }
+
+    [class*="st-key-guest-card-"] [data-testid="stButton"] button:hover {
+        border: 0;
+        background: transparent;
+        color: var(--redtech-red);
     }
 
     [data-testid="stVerticalBlockBorderWrapper"] {
@@ -163,40 +226,47 @@ st.markdown(
 
     @media (max-width: 640px) {
         .block-container {
-            padding: 0.25rem 0.75rem 1.5rem;
+            padding: 0.2rem 0.5rem 1.25rem;
         }
 
         [data-testid="stHorizontalBlock"] {
             flex-wrap: wrap;
-            gap: 0.65rem;
+            gap: 0.4rem;
         }
 
         [data-testid="stHorizontalBlock"] > [data-testid="column"] {
             min-width: 0 !important;
-            flex: 1 1 calc(33.333% - 0.5rem) !important;
+            flex: 1 1 calc(33.333% - 0.3rem) !important;
         }
 
         [data-testid="stMetric"] {
-            min-height: 4.5rem;
-            padding: 0.6rem 0.4rem;
+            min-height: 4rem;
+            padding: 0.55rem 0.25rem;
         }
 
         [data-testid="stMetricLabel"] {
-            font-size: 0.68rem;
+            font-size: 0.62rem;
             line-height: 1.1;
         }
 
         [data-testid="stMetricValue"] {
-            font-size: 1.35rem;
+            font-size: 1.25rem;
         }
 
         [data-testid="stTabs"] [role="tab"] {
-            padding: 0.6rem 0.55rem;
-            font-size: 0.92rem;
+            padding: 0.5rem 0.35rem;
+            font-size: 0.86rem;
+        }
+
+        .redtech-brand-line {
+            gap: 0.25rem;
+        }
+
+        .redtech-save-state {
+            font-size: 0.68rem;
         }
     }
     </style>
-    <div class="redtech-sticky-header">Redtech EOY Party — Check-In</div>
     """,
     unsafe_allow_html=True,
 )
