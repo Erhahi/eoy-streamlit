@@ -172,13 +172,22 @@ st.markdown(
         }
 
         [data-testid="stHorizontalBlock"] > [data-testid="column"] {
-            min-width: calc(50% - 0.5rem);
-            flex: 1 1 calc(50% - 0.5rem);
+            min-width: 0 !important;
+            flex: 1 1 calc(33.333% - 0.5rem) !important;
         }
 
         [data-testid="stMetric"] {
-            min-height: 6rem;
-            padding: 0.85rem;
+            min-height: 4.5rem;
+            padding: 0.6rem 0.4rem;
+        }
+
+        [data-testid="stMetricLabel"] {
+            font-size: 0.68rem;
+            line-height: 1.1;
+        }
+
+        [data-testid="stMetricValue"] {
+            font-size: 1.35rem;
         }
 
         [data-testid="stTabs"] [role="tab"] {
