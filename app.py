@@ -172,8 +172,17 @@ st.markdown(
         border-radius: 12px;
         background: var(--redtech-red);
         color: #FFFFFF;
-        font-size: 0.9rem;
+        font-size: 0;
         font-weight: 700;
+    }
+
+    [class*="st-key-qr-capture"] [data-testid="stCameraInput"] button svg {
+        display: none;
+    }
+
+    [class*="st-key-qr-capture"] [data-testid="stCameraInput"] button::after {
+        content: "📷 QR";
+        font-size: 0.9rem;
     }
 
     [class*="st-key-guest-card-"] [data-testid="stButton"] button {
@@ -234,22 +243,22 @@ st.markdown(
             gap: 0.4rem;
         }
 
-        [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        .st-key-metrics [data-testid="stHorizontalBlock"] > [data-testid="column"] {
             min-width: 0 !important;
             flex: 1 1 calc(33.333% - 0.3rem) !important;
         }
 
-        [data-testid="stMetric"] {
+        .st-key-metrics [data-testid="stMetric"] {
             min-height: 4rem;
             padding: 0.55rem 0.25rem;
         }
 
-        [data-testid="stMetricLabel"] {
+        .st-key-metrics [data-testid="stMetricLabel"] {
             font-size: 0.62rem;
             line-height: 1.1;
         }
 
-        [data-testid="stMetricValue"] {
+        .st-key-metrics [data-testid="stMetricValue"] {
             font-size: 1.25rem;
         }
 
@@ -470,6 +479,28 @@ def person_panel(ws, df, pid):
                 st.session_state["flash"] = apply_action(ws, df, pid, "undo_out"); st.rerun()
 
 
+def guest_card(df: pd.DataFrame, guest: pd.Series) -> None:
+    pid = guest["id"]
+    row = df[df["id"] == pid]
+    current = row.iloc[0].to_dict() if len(row) else {}
+    state = status_of(current)
+    labels = {"reg": ("Not arrived", "not-arrived"), "in": ("Inside", "inside"), "left": ("Left", "left")}
+    label, style = labels[state]
+
+    with st.container(border=True, key=f"guest-card-{pid}"):
+        name_col, status_col = st.columns([5, 1])
+        with name_col:
+            if st.button(guest["name"], key=f"select-{pid}", type="tertiary", use_container_width=True):
+                st.session_state["selected_guest"] = pid
+                st.rerun()
+            st.caption(guest.get("department", ""))
+        with status_col:
+            st.markdown(
+                f'<span class="redtech-status redtech-status-{style}">{label}</span>',
+                unsafe_allow_html=True,
+            )
+
+
 def main():
     if not gate():
         return
@@ -484,41 +515,64 @@ def main():
     if st.session_state.get("flash"):
         st.toast(st.session_state.pop("flash"))
 
+    save_state = "Google Sheets connected" if ws is not None else "Saved on this device"
+    st.markdown(
+        f'<div class="redtech-brand-line"><span class="redtech-brand-title">'
+        f'<span class="redtech-brand-dot"></span>EOY Party Check-In</span>'
+        f'<span class="redtech-save-state">● {save_state}</span></div>',
+        unsafe_allow_html=True,
+    )
+
     expected = len(reg)
     arrived = int((df["check_in"] != "").sum())
     inside = int((df["status"] == "inside").sum())
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Expected", expected)
-    c2.metric("Arrived", arrived)
-    c3.metric("Inside now", inside)
+    with st.container(key="metrics"):
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Expected", expected)
+        c2.metric("Arrived", arrived)
+        c3.metric("Inside now", inside)
 
-    t_find, t_scan, t_log = st.tabs(["🔎 Search", "📷 Scan QR", "📋 Log"])
+    t_checkin, t_log, t_badges = st.tabs(["Check-in", "Log", "Badges"])
 
-    with t_find:
-        q = st.text_input("Search name or department").strip().lower()
-        if q:
+    with t_checkin:
+        search_col, qr_col = st.columns([4, 1], gap="small")
+        with search_col:
+            q = st.text_input(
+                "Search name or department",
+                placeholder="Search name or department",
+                label_visibility="collapsed",
+                key="guest-search",
+            ).strip().lower()
+        with qr_col:
+            with st.container(key="qr-capture"):
+                photo = st.camera_input("📷 QR", label_visibility="collapsed", key="qr-photo")
+
+        st.caption("Type a name to find someone, or tap QR to scan their code. Tap a person to check them in or out.")
+
+        selected = st.session_state.get("selected_guest")
+        if selected:
+            if st.button("← Back to guests", key="back-to-guests", use_container_width=True):
+                st.session_state.pop("selected_guest", None)
+                st.rerun()
+            person_panel(ws, df, selected)
+        elif q:
             hits = reg[reg.apply(lambda r: q in f"{r['name']} {r.get('department','')} {r['id']}".lower(), axis=1)]
             if hits.empty:
                 st.info("No match.")
-            for _, g in hits.head(12).iterrows():
-                person_panel(ws, df, g["id"])
-
-    with t_scan:
-        st.caption("Tap below — your camera opens. Point at the guest's QR and capture.")
-        photo = st.camera_input("Scan QR code")
-        if photo is not None:
+            for _, guest in hits.head(12).iterrows():
+                guest_card(df, guest)
+        elif photo is not None:
             code = decode(photo.getvalue())
             if not code:
                 st.warning("No QR detected — try again or use Search.")
             else:
-                m = reg[reg["id"] == code]
-                if m.empty:
-                    mm = reg[reg["id"] == "".join(filter(str.isdigit, code))]
-                    m = mm
-                if m.empty:
+                match = reg[reg["id"] == code]
+                if match.empty:
+                    match = reg[reg["id"] == "".join(filter(str.isdigit, code))]
+                if match.empty:
                     st.error(f"QR '{code}' is not on the guest list.")
                 else:
-                    person_panel(ws, df, m["id"].iloc[0])
+                    person_panel(ws, df, match["id"].iloc[0])
 
     with t_log:
         f = st.radio("Show", ["All arrived", "Still inside", "Left"], horizontal=True, label_visibility="collapsed")
@@ -535,6 +589,14 @@ def main():
                            file_name="eoy-attendance.csv", mime="text/csv", use_container_width=True)
         if st.button("🔄 Refresh", use_container_width=True):
             st.rerun()
+
+    with t_badges:
+        st.caption("Guest badge list")
+        st.dataframe(
+            reg[["name", "department", "id"]],
+            use_container_width=True,
+            hide_index=True,
+        )
 
 
 if __name__ == "__main__":
