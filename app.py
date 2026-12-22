@@ -24,6 +24,174 @@ COLS = ["id", "name", "department", "check_in", "check_out", "status"]
 
 st.set_page_config(page_title="EOY Party Check-In", page_icon="✅", layout="centered")
 
+st.markdown(
+    """
+    <style>
+    :root {
+        --redtech-red: #B11116;
+        --redtech-ink: #252525;
+        --redtech-muted: #666666;
+        --redtech-border: #E8DEDE;
+        --redtech-surface: #FFFFFF;
+        --redtech-green: #16794A;
+    }
+
+    header[data-testid="stHeader"],
+    [data-testid="stToolbar"],
+    [data-testid="stDecoration"],
+    #MainMenu,
+    footer {
+        visibility: hidden;
+        height: 0;
+    }
+
+    .block-container {
+        max-width: 760px;
+        padding: 0.5rem 1rem 2rem;
+    }
+
+    .redtech-sticky-header {
+        position: sticky;
+        top: 0;
+        z-index: 999;
+        margin: 0 -0.25rem 1.25rem;
+        padding: 0.9rem 1rem;
+        border-bottom: 2px solid var(--redtech-red);
+        background: rgba(255, 255, 255, 0.97);
+        color: var(--redtech-ink);
+        font-size: 1.05rem;
+        font-weight: 750;
+        letter-spacing: -0.01em;
+    }
+
+    h1, h2, h3 {
+        color: var(--redtech-ink);
+        letter-spacing: -0.025em;
+    }
+
+    [data-testid="stMetric"] {
+        min-height: 7rem;
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--redtech-border);
+        border-left: 4px solid var(--redtech-red);
+        border-radius: 16px;
+        background: var(--redtech-surface);
+        box-shadow: 0 3px 12px rgba(50, 20, 20, 0.06);
+    }
+
+    [data-testid="stMetricLabel"] {
+        color: var(--redtech-muted);
+        font-size: 0.95rem;
+    }
+
+    [data-testid="stMetricValue"] {
+        color: var(--redtech-ink);
+        font-size: 1.8rem;
+        font-weight: 750;
+    }
+
+    [data-testid="stTabs"] [role="tab"] {
+        min-height: 3.25rem;
+        padding: 0.65rem 1rem;
+        border-radius: 12px 12px 0 0;
+        font-size: 1rem;
+        font-weight: 650;
+    }
+
+    [data-testid="stTabs"] [role="tab"][aria-selected="true"] {
+        color: var(--redtech-red);
+    }
+
+    [data-testid="stButton"] button,
+    [data-testid="stDownloadButton"] button {
+        width: 100%;
+        min-height: 3.25rem;
+        border-radius: 12px;
+        font-size: 1rem;
+        font-weight: 650;
+    }
+
+    [data-testid="stButton"] button[kind="primary"] {
+        border-color: var(--redtech-green);
+        background: var(--redtech-green);
+        color: white;
+    }
+
+    [class*="st-key-check-out-"] [data-testid="stButton"] button {
+        border-color: var(--redtech-red);
+        background: var(--redtech-red);
+        color: white;
+    }
+
+    [data-testid="stTextInput"] input {
+        min-height: 3rem;
+        border-radius: 12px;
+        font-size: 1rem;
+    }
+
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border-color: var(--redtech-border);
+        border-radius: 18px;
+        background: var(--redtech-surface);
+        box-shadow: 0 4px 16px rgba(50, 20, 20, 0.06);
+    }
+
+    .redtech-status {
+        display: inline-flex;
+        align-items: center;
+        margin: 0.25rem 0 0.5rem;
+        padding: 0.35rem 0.8rem;
+        border-radius: 999px;
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+
+    .redtech-status-inside {
+        background: #E7F5ED;
+        color: #11643C;
+    }
+
+    .redtech-status-left {
+        background: #EEEEF0;
+        color: #55565A;
+    }
+
+    .redtech-status-not-arrived {
+        background: #FCEAEC;
+        color: #941016;
+    }
+
+    @media (max-width: 640px) {
+        .block-container {
+            padding: 0.25rem 0.75rem 1.5rem;
+        }
+
+        [data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap;
+            gap: 0.65rem;
+        }
+
+        [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+            min-width: calc(50% - 0.5rem);
+            flex: 1 1 calc(50% - 0.5rem);
+        }
+
+        [data-testid="stMetric"] {
+            min-height: 6rem;
+            padding: 0.85rem;
+        }
+
+        [data-testid="stTabs"] [role="tab"] {
+            padding: 0.6rem 0.55rem;
+            font-size: 0.92rem;
+        }
+    }
+    </style>
+    <div class="redtech-sticky-header">Redtech EOY Party — Check-In</div>
+    """,
+    unsafe_allow_html=True,
+)
+
 
 # ---------------------------------------------------------------------------
 # Password gate
@@ -195,16 +363,30 @@ def person_panel(ws, df, pid):
         st.subheader(g["name"])
         st.caption(g.get("department", ""))
         if s == "reg":
-            if st.button("✅ Check IN", key=f"in{pid}", type="primary", use_container_width=True):
-                st.session_state["flash"] = apply_action(ws, df, pid, "in"); st.rerun()
+            st.markdown(
+                '<span class="redtech-status redtech-status-not-arrived">Not arrived</span>',
+                unsafe_allow_html=True,
+            )
+            with st.container(key=f"check-in-{pid}"):
+                if st.button("✅ Check IN", key=f"in{pid}", type="primary", use_container_width=True):
+                    st.session_state["flash"] = apply_action(ws, df, pid, "in"); st.rerun()
         elif s == "in":
-            st.success(f"Inside · in at {cur.get('check_in','')}")
-            if st.button("👋 Check OUT", key=f"out{pid}", type="primary", use_container_width=True):
-                st.session_state["flash"] = apply_action(ws, df, pid, "out"); st.rerun()
+            st.markdown(
+                '<span class="redtech-status redtech-status-inside">Inside</span>',
+                unsafe_allow_html=True,
+            )
+            st.caption(f"Checked in at {cur.get('check_in', '')}")
+            with st.container(key=f"check-out-{pid}"):
+                if st.button("👋 Check OUT", key=f"out{pid}", type="primary", use_container_width=True):
+                    st.session_state["flash"] = apply_action(ws, df, pid, "out"); st.rerun()
             if st.button("Undo check-in", key=f"ui{pid}", use_container_width=True):
                 st.session_state["flash"] = apply_action(ws, df, pid, "undo_in"); st.rerun()
         else:
-            st.info(f"Left · in {cur.get('check_in','')} · out {cur.get('check_out','')}")
+            st.markdown(
+                '<span class="redtech-status redtech-status-left">Left</span>',
+                unsafe_allow_html=True,
+            )
+            st.caption(f"In {cur.get('check_in', '')} · out {cur.get('check_out', '')}")
             if st.button("Undo check-out (put back inside)", key=f"uo{pid}", use_container_width=True):
                 st.session_state["flash"] = apply_action(ws, df, pid, "undo_out"); st.rerun()
 
@@ -223,7 +405,6 @@ def main():
     if st.session_state.get("flash"):
         st.toast(st.session_state.pop("flash"))
 
-    st.title("✅ EOY Party Check-In")
     expected = len(reg)
     arrived = int((df["check_in"] != "").sum())
     inside = int((df["status"] == "inside").sum())
