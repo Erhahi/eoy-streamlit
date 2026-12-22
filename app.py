@@ -341,7 +341,7 @@ def gate() -> bool:
     st.title("🔒 Staff login")
     p = st.text_input("Password", type="password")
     if st.button("Enter", use_container_width=True):
-        if p == pwd_needed:
+        if p.strip().casefold() == pwd_needed.strip().casefold():
             st.session_state["ok"] = True
             st.rerun()
         else:
