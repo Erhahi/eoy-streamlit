@@ -392,8 +392,26 @@ LOCAL = "attendance_local.csv"
 
 def load_log(ws) -> pd.DataFrame:
     if ws is not None:
-        recs = ws.get_all_records()
-        df = pd.DataFrame(recs) if recs else pd.DataFrame(columns=COLS)
+        values = ws.get_all_values()
+        if values:
+            header_indexes = {}
+            for index, value in enumerate(values[0]):
+                header = re.sub(r"[^a-z0-9]+", "_", str(value).strip().casefold()).strip("_")
+                if header in COLS:
+                    header_indexes[header] = index
+
+            indexes = (
+                [header_indexes[column] for column in COLS]
+                if all(column in header_indexes for column in COLS)
+                else list(range(len(COLS)))
+            )
+            rows = [
+                [row[index] if index < len(row) else "" for index in indexes]
+                for row in values[1:]
+            ]
+            df = pd.DataFrame(rows, columns=COLS)
+        else:
+            df = pd.DataFrame(columns=COLS)
     else:
         try:
             df = pd.read_csv(LOCAL, dtype=str)
