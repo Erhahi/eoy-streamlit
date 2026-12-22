@@ -427,7 +427,11 @@ def load_log(ws) -> pd.DataFrame:
         if c not in df.columns:
             df[c] = ""
     out = df[COLS].fillna("").astype(str)
-    return out.replace({"nan": "", "NaN": "", "None": ""})
+    out = out.replace({"nan": "", "NaN": "", "None": ""})
+    for column in COLS:
+        out[column] = out[column].str.strip()
+    out["status"] = out["status"].str.casefold()
+    return out
 
 
 def now_str() -> str:
@@ -500,7 +504,45 @@ def apply_action(ws, df: pd.DataFrame, pid: str, action: str) -> str:
     except write_errors as exc:
         destination = "Google Sheets" if ws is not None else "local storage"
         return f"❌ Could not save {name} to {destination}: {exc}"
+    st.session_state.setdefault("overlay", {})[str(pid)] = {
+        "check_in": rec["check_in"],
+        "check_out": rec["check_out"],
+        "status": rec["status"] or "registered",
+    }
     return msg
+
+
+def overlay_recent_actions(df: pd.DataFrame, reg: pd.DataFrame, overlay: dict) -> pd.DataFrame:
+    for pid, state in list(overlay.items()):
+        mask = df["id"].astype(str) == str(pid)
+        if mask.any():
+            current = df.loc[mask].iloc[0]
+            matches_sheet = all(
+                str(current[field]) == str(state.get(field, ""))
+                for field in ("check_in", "check_out", "status")
+            )
+            if matches_sheet:
+                overlay.pop(pid)
+                continue
+            for field in ("check_in", "check_out", "status"):
+                df.loc[mask, field] = state.get(field, "")
+            continue
+
+        guest = reg[reg["id"].astype(str) == str(pid)]
+        if guest.empty:
+            overlay.pop(pid)
+            continue
+        guest = guest.iloc[0]
+        row = {
+            "id": str(pid),
+            "name": str(guest["name"]),
+            "department": str(guest.get("department", "")),
+            "check_in": state.get("check_in", ""),
+            "check_out": state.get("check_out", ""),
+            "status": state.get("status", "registered"),
+        }
+        df = pd.concat([df, pd.DataFrame([row], columns=COLS)], ignore_index=True)
+    return df
 
 
 # ---------------------------------------------------------------------------
@@ -687,6 +729,14 @@ def main():
     df = load_log(ws)
     reg = registrants()
 
+    overlay = dict(st.session_state.get("overlay", {}))
+    if overlay:
+        df = overlay_recent_actions(df, reg, overlay)
+        if overlay:
+            st.session_state["overlay"] = overlay
+        else:
+            st.session_state.pop("overlay", None)
+
     if ws is None:
         st.warning("Running in local test mode (no Google Sheet connected) — data stays on this device only. See README.md to connect the shared Sheet.", icon="⚠️")
 
@@ -817,6 +867,7 @@ def main():
                         disabled=confirmation.strip().upper() != "RESET",
                     ):
                         clear_attendance_data(ws, reg)
+                        st.session_state.pop("overlay", None)
                         st.session_state["confirm_reset"] = False
                         st.session_state["reset-form-generation"] = (
                             st.session_state.get("reset-form-generation", 0) + 1
