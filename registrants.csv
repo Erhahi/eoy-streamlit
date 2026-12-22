@@ -1,68 +1,68 @@
-id,name,department,email
-2,Mayowa Popoola,DevSecOps,mayowa.popoola@redtechlimited.com
-3,Justine Oriaku,Infrastructure and Managed Service,justine.oriaku@redtechlimited.com
-4,Chiamaka Madugba,Customer Experience Unit,chiamaka.madugba@redtechlimited.com
-5,Ekelem Ben-Iweagwu,GRC,ekelem.ben-iweagwu@redtechlimited.com
-6,Isaac Okechukwu Chukwuma,Software Development,isaac.okechukwu@redtechlimited.com
-7,Weng Dauda,BMCC,weng.dauda@redtechlimited.com
-8,Jane Alagoa,Business Sales,jane.alagoa@redtechlimited.com
-9,Ibim Lawson,Software Development,ibim.lawson@redtechlimited.com
-10,Anointed Testimony,Information Technology,anointed.testimony@redtechlimited.com
-11,Enitan Waziri,Software development,enitan.waziri@redtechlimited.com
-12,Joel Dada,IT,joel.dada@redtechlimited.com
-13,Colette Ifechukwude Egbo,Software development,colette.egbo@redtechlimited.com
-14,Adetomiwa Adepegba,Risk and Compliance,adetomiwa.adepegba@redtechlimited.com
-15,Chukwubuikem Ezeiru-Elias,IT Innovations,chukwubuikem.ezeiru@redtechlimited.com
-16,Ugo Umeseaka,COO,ugo.umeseaka@redtechlimited.com
-17,Aliyu Abdullahi,IT Innovation,aliyu.abdullahi@redtechlimited.com
-18,Judith Okonkwo,Business development VAS,judith.okonkwo@redtechlimited.com
-19,Akaolisa Ejikeme,IT INNOVATION,akaolisa.ejikeme@redtechlimited.com
-20,Finance Intern,Finance,finance.intern@redtechlimited.com
-21,Godsbattleaxe Ezeamuzie,IT and software development,godsbattleaxe.ezeamuzie@redtechlimited.com
-22,Adeyinka Adedapo,Internal Audit and Control,adeyinka.adedapo@redtechlimited.com
-24,Samuel Chidozie,Innovation,samuel.chidozie@redtechlimited.com
-25,Ufuoma Uwejeyan,CED,ufuoma.uwejeyan@redtechlimited.com
-26,Texmond Nmor,Service Delivery,texmond.nmor@redtechlimited.com
-27,Chisom Anene,Operations,chisom.anene@redtechlimited.com
-28,Nathan Agbanowe,Infrastructure And Managed Services,nathan.agbanowe@redtechlimited.com
-29,Opeyemi Soboyejo,Internal Audit &Control,opeyemi.soboyejo@redtechlimited.com
-30,Peter Cheche,IT Innovations,peter.cheche@redtechlimited.com
-31,Felix Akuta,IT,felix.akuta@redtechlimited.com
-33,Zemikime Christopher,IT,zemikime.christopher@redtechlimited.com
-34,Iyiola Adedeji,BMCC,iyiola.adedeji@redtechlimited.com
-35,Michael Iduku,IT Innovations,michael.iduku@redtechlimited.com
-36,Kevwe Avwerosuoghene,Project Mgt,kevwe.avwerosuoghene@redtechlimited.com
-37,Paschal Onyebuchi Okafor,IT,paschal.okafor@redtechlimited.com
-38,Ebitimi iyoro,IT,ebitimi.iyoro@redtechlimited.com
-39,cynthia oboh,operations,cynthia.oboh@redtechlimited.com
-40,Blessing Abogundun,BMCC,blessing.abogundun@redtechlimited.com
-41,Onyekachi Ngwobia Ebin,IT Innovation,onyekachi.ngwobia@redtechlimited.com
-43,Iyanu Agunbiade,Finance,iyanu.agunbiade@redtechlimited.com
-44,Abasiama Udofa,Product team,abasiama.udofa@redtechlimited.com
-45,Courage Onovieraye,Operations,courage.onovieraye@redtechlimited.com
-46,Deborah Erhahi,Operations,deborah.erhahi@redtechlimited.com
-47,Elizabeth Agha,Business sales,elizabeth.agha@redtechlimited.com
-48,Franklyn Chukwudalu Nnoluka,IT Innovation,franklyn.nnoluka@redtechlimited.com
-49,Emmanuel Sam,Innovation,emmanuel.sam@redtechlimited.com
-50,Gabriella Akagu,Office of ceo/marketing,gabriella.akagu@redtechlimited.com
-51,Lanre Raheem,ROA Business,lanre.raheem@redtechlimited.com
-52,Tomiwa ADEBAYO,CEVCD (Digital Transformation),tomiwa.adebayo@redtechlimited.com
-53,Emmanuel Paul,Technology,emmanuel.paul@redtechlimited.com
-54,Jane Alagoa,Business Sales,jane.alagoa@redtechlimited.com
-56,Odulu Amos,BMCC,bmcc.intern@redtechlimited.com
-57,Abisola Oluwatoyin,BMCC,bmcc.intern@redtechlimited.com
-58,Oma Nwankwo,BMCC,bmcc.intern@redtechlimited.com
-59,Iyiola Adedeji,BMCC,bmcc.intern@redtechlimited.com
-60,Abimbola Adekogbe,BMCC,bmcc.intern@redtechlimited.com
-61,Victor Joel,BMCC,victor.joel@redtechlimited.com
-62,Favor Oladepo,BMCC,bmcc.intern@redtechlimited.com
-63,Taofik Ilufoye,Finance,taofik.ilufoye@redtechlimited.com
-64,Samuel Frank,Finance,samuel.frank@redtechlimited.com
-65,Emmanuel Ojo,CEO,emmanuel.ojo@redtechlimited.com
-66,Theophilus Oyeyemi,Information Technology,theophilus.oyeyemi@redtechlimited.com
-67,BMCC Intern,BMCC,bmcc.intern@redtechlimited.com
-68,Winifred Edoze,Admin,winifred.edozie@redtechlimited.com
-69,Olatunji Adebanji,Business Dev,olatunji.adebanji@redtechlimited.com
-70,Bukola Olatunji,Innovation,bukola.olatunji@redtechlimited.com
-71,Reagan Ijeomah,Innovation,reagan.ijeomah@redtechlimited.com
-72,Oluwatofunmi Okusanya,HR,winifred.edozie@redtechlimited.com
+id,name,department,email,attending
+2,Mayowa Popoola,DevSecOps,mayowa.popoola@redtechlimited.com,true
+3,Justine Oriaku,Infrastructure and Managed Service,justine.oriaku@redtechlimited.com,true
+4,Chiamaka Madugba,Customer Experience Unit,chiamaka.madugba@redtechlimited.com,true
+5,Ekelem Ben-Iweagwu,GRC,ekelem.ben-iweagwu@redtechlimited.com,true
+6,Isaac Okechukwu Chukwuma,Software Development,isaac.okechukwu@redtechlimited.com,true
+7,Weng Dauda,BMCC,weng.dauda@redtechlimited.com,true
+8,Jane Alagoa,Business Sales,jane.alagoa@redtechlimited.com,true
+9,Ibim Lawson,Software Development,ibim.lawson@redtechlimited.com,true
+10,Anointed Testimony,Information Technology,anointed.testimony@redtechlimited.com,true
+11,Enitan Waziri,Software development,enitan.waziri@redtechlimited.com,true
+12,Joel Dada,IT,joel.dada@redtechlimited.com,true
+13,Colette Ifechukwude Egbo,Software development,colette.egbo@redtechlimited.com,true
+14,Adetomiwa Adepegba,Risk and Compliance,adetomiwa.adepegba@redtechlimited.com,true
+15,Chukwubuikem Ezeiru-Elias,IT Innovations,chukwubuikem.ezeiru@redtechlimited.com,true
+16,Ugo Umeseaka,COO,ugo.umeseaka@redtechlimited.com,true
+17,Aliyu Abdullahi,IT Innovation,aliyu.abdullahi@redtechlimited.com,true
+18,Judith Okonkwo,Business development VAS,judith.okonkwo@redtechlimited.com,true
+19,Akaolisa Ejikeme,IT INNOVATION,akaolisa.ejikeme@redtechlimited.com,true
+20,Finance Intern,Finance,finance.intern@redtechlimited.com,true
+21,Godsbattleaxe Ezeamuzie,IT and software development,godsbattleaxe.ezeamuzie@redtechlimited.com,true
+22,Adeyinka Adedapo,Internal Audit and Control,adeyinka.adedapo@redtechlimited.com,true
+24,Samuel Chidozie,Innovation,samuel.chidozie@redtechlimited.com,true
+25,Ufuoma Uwejeyan,CED,ufuoma.uwejeyan@redtechlimited.com,true
+26,Texmond Nmor,Service Delivery,texmond.nmor@redtechlimited.com,true
+27,Chisom Anene,Operations,chisom.anene@redtechlimited.com,true
+28,Nathan Agbanowe,Infrastructure And Managed Services,nathan.agbanowe@redtechlimited.com,true
+29,Opeyemi Soboyejo,Internal Audit &Control,opeyemi.soboyejo@redtechlimited.com,true
+30,Peter Cheche,IT Innovations,peter.cheche@redtechlimited.com,true
+31,Felix Akuta,IT,felix.akuta@redtechlimited.com,true
+33,Zemikime Christopher,IT,zemikime.christopher@redtechlimited.com,true
+34,Iyiola Adedeji,BMCC,iyiola.adedeji@redtechlimited.com,true
+35,Michael Iduku,IT Innovations,michael.iduku@redtechlimited.com,true
+36,Kevwe Avwerosuoghene,Project Mgt,kevwe.avwerosuoghene@redtechlimited.com,true
+37,Paschal Onyebuchi Okafor,IT,paschal.okafor@redtechlimited.com,true
+38,Ebitimi iyoro,IT,ebitimi.iyoro@redtechlimited.com,true
+39,cynthia oboh,operations,cynthia.oboh@redtechlimited.com,true
+40,Blessing Abogundun,BMCC,blessing.abogundun@redtechlimited.com,true
+41,Onyekachi Ngwobia Ebin,IT Innovation,onyekachi.ngwobia@redtechlimited.com,true
+43,Iyanu Agunbiade,Finance,iyanu.agunbiade@redtechlimited.com,true
+44,Abasiama Udofa,Product team,abasiama.udofa@redtechlimited.com,true
+45,Courage Onovieraye,Operations,courage.onovieraye@redtechlimited.com,true
+46,Deborah Erhahi,Operations,deborah.erhahi@redtechlimited.com,true
+47,Elizabeth Agha,Business sales,elizabeth.agha@redtechlimited.com,true
+48,Franklyn Chukwudalu Nnoluka,IT Innovation,franklyn.nnoluka@redtechlimited.com,true
+49,Emmanuel Sam,Innovation,emmanuel.sam@redtechlimited.com,true
+50,Gabriella Akagu,Office of ceo/marketing,gabriella.akagu@redtechlimited.com,true
+51,Lanre Raheem,ROA Business,lanre.raheem@redtechlimited.com,true
+52,Tomiwa ADEBAYO,CEVCD (Digital Transformation),tomiwa.adebayo@redtechlimited.com,true
+53,Emmanuel Paul,Technology,emmanuel.paul@redtechlimited.com,true
+54,Jane Alagoa,Business Sales,jane.alagoa@redtechlimited.com,true
+56,Odulu Amos,BMCC,bmcc.intern@redtechlimited.com,true
+57,Abisola Oluwatoyin,BMCC,bmcc.intern@redtechlimited.com,true
+58,Oma Nwankwo,BMCC,bmcc.intern@redtechlimited.com,true
+59,Iyiola Adedeji,BMCC,bmcc.intern@redtechlimited.com,true
+60,Abimbola Adekogbe,BMCC,bmcc.intern@redtechlimited.com,true
+61,Victor Joel,BMCC,victor.joel@redtechlimited.com,true
+62,Favor Oladepo,BMCC,bmcc.intern@redtechlimited.com,true
+63,Taofik Ilufoye,Finance,taofik.ilufoye@redtechlimited.com,true
+64,Samuel Frank,Finance,samuel.frank@redtechlimited.com,true
+65,Emmanuel Ojo,CEO,emmanuel.ojo@redtechlimited.com,true
+66,Theophilus Oyeyemi,Information Technology,theophilus.oyeyemi@redtechlimited.com,false
+67,BMCC Intern,BMCC,bmcc.intern@redtechlimited.com,true
+68,Winifred Edoze,Admin,winifred.edozie@redtechlimited.com,true
+69,Olatunji Adebanji,Business Dev,olatunji.adebanji@redtechlimited.com,true
+70,Bukola Olatunji,Innovation,bukola.olatunji@redtechlimited.com,true
+71,Reagan Ijeomah,Innovation,reagan.ijeomah@redtechlimited.com,true
+72,Oluwatofunmi Okusanya,HR,winifred.edozie@redtechlimited.com,true
