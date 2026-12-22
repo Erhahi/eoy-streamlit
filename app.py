@@ -464,10 +464,12 @@ def apply_action(ws, df: pd.DataFrame, pid: str, action: str) -> str:
 
     if ws is not None:
         import gspread
+        from google.auth.exceptions import GoogleAuthError
         from requests.exceptions import RequestException
 
         write_errors = (
             gspread.exceptions.GSpreadException,
+            GoogleAuthError,
             RequestException,
             OSError,
             ValueError,
